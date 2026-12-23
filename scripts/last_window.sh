@@ -47,6 +47,11 @@ fi
 
 tmux switch-client -t "${previous_session}:${previous_window}"
 
+prev_state=$(tmux display-message -p -t "${previous_session}:${previous_window}" '#{@agent_state}' 2>/dev/null || true)
+if [ "$prev_state" = "done" ] || [ "$prev_state" = "error" ]; then
+    tmux set-option -w -t "${previous_session}:${previous_window}" @agent_state idle 2>/dev/null || true
+fi
+
 bash "$UPDATE_HISTORY_SCRIPT" "${previous_session}:${previous_window}"
 
 write_state "$current_session" "$current_window"

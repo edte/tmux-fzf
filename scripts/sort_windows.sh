@@ -51,9 +51,27 @@ awk -F '\t' -v OFS='\t' -v stats_file="$stats_file" -v events_file="$events_file
         }
     }
     {
-        line = $0
-        key = line
+        raw = $0
+        display = raw
+        state = ""
+        tab_idx = index(raw, "\t")
+        if (tab_idx > 0) {
+            display = substr(raw, 1, tab_idx - 1)
+            state = substr(raw, tab_idx + 1)
+        }
+        key = display
         sub(/: .*/, "", key)
-        printf "%012d\t%012d\t%012d\t%s\n", score[key], last[key], count[key], line
+
+        if (state == "done" || state == "error") {
+            prio = 3
+        } else if (state == "running") {
+            prio = 2
+        } else if (state == "idle") {
+            prio = 1
+        } else {
+            prio = 0
+        }
+
+        printf "%d\t%012d\t%012d\t%012d\t%s\t%s\n", prio, score[key], last[key], count[key], display, state
     }
-' | sort -t $'\t' -k1,1nr -k2,2nr -k3,3nr -k4,4 | cut -f4-
+' | sort -t $'\t' -k1,1nr -k2,2nr -k3,3nr -k4,4nr -k5,5 | cut -f5-
